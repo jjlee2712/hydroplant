@@ -1,36 +1,120 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hydroplant
 
-## Getting Started
+Remote plant watering system. Tap a button in the app, the ESP32 at home runs the pump.
 
-First, run the development server:
+## Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Next.js PWA (Vercel)
+    ↓ HTTP
+Spring Boot API (Render)
+    ↓ MQTT (TLS)
+EMQX Cloud Broker
+    ↓ MQTT
+ESP32 (home Wi-Fi) → relay → pump
+    ↑
+Neon PostgreSQL (watering log)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project Structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+hydroplant/
+├── app/                    Next.js frontend (PWA)
+│   ├── components/         UI components
+│   │   └── WaterDashboard.tsx
+│   ├── api/
+│   │   ├── water/route.ts  POST /api/water → Spring Boot
+│   │   └── status/route.ts GET /api/status → Spring Boot
+│   └── page.tsx
+└── backend/                Spring Boot API (Gradle, Java 21)
+    └── src/main/java/com/hydroplant/api/
+        ├── config/
+        │   ├── MqttConfig.java     EMQX connection + message handler
+        │   └── CorsConfig.java     CORS for frontend origin
+        ├── controller/
+        │   └── WaterController.java  REST endpoints
+        ├── model/
+        │   └── WateringLog.java    DB entity
+        └── repository/
+            └── WateringLogRepository.java
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Running Locally
 
-## Learn More
+### Prerequisites
+- Node.js 18+
+- Java 21
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Backend (Spring Boot)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Create `backend/.env` with your credentials:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```env
+DB_URL=jdbc:postgresql://<neon-host>/neondb?sslmode=require
+DB_USER=neondb_owner
+DB_PASSWORD=your_neon_password
 
-## Deploy on Vercel
+MQTT_HOST=ad4221f8.ala.asia-southeast1.emqxsl.com
+MQTT_USER=springboot-api
+MQTT_PASSWORD=your_mqtt_password
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+FRONTEND_URL=http://localhost:3000
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Then run:
+
+```bash
+cd backend
+
+# Windows
+.\gradlew.bat bootRun
+
+# Mac/Linux
+./gradlew bootRun
+```
+
+Backend starts on `http://localhost:8080`.
+
+### 2. Frontend (Next.js)
+
+Create `.env.local` in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8080
+```
+
+Then run:
+
+```bash
+npm install
+npm run dev
+```
+
+Frontend starts on `http://localhost:3000`.
+
+## MQTT Topics
+
+| Topic | Direction | Payload |
+|---|---|---|
+| `plants/device1/command` | Spring Boot → ESP32 | `{"action":"water","seconds":10}` |
+| `plants/device1/status` | ESP32 → Spring Boot | `{"state":"done","ranMs":10000}` |
+| `plants/device1/heartbeat` | ESP32 → Spring Boot | `{"uptime":3600,"rssi":-60}` |
+
+## Services
+
+| Service | Provider | Free tier |
+|---|---|---|
+| Frontend | Vercel | Hobby plan |
+| Backend | Render | Free web service (sleeps when idle) |
+| Database | Neon | Serverless Postgres, Singapore region |
+| MQTT broker | EMQX Cloud | Serverless, 1M session minutes/month |
+
+## TODO
+
+- [ ] ESP32 firmware (Arduino IDE, PubSubClient + WiFiClientSecure)
+- [ ] Wire relay + pump to ESP32
+- [ ] Deploy backend to Render
+- [ ] Deploy frontend to Vercel
+- [ ] End-to-end test from mobile data
+- [ ] Scheduler UI (water at set times)
