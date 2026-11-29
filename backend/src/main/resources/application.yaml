@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: hydroplant-api
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 3
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+mqtt:
+  broker: ssl://${MQTT_HOST}:8883
+  username: ${MQTT_USER}
+  password: ${MQTT_PASSWORD}
+  client-id: springboot-api
+  topic:
+    command: plants/device1/command
+    status: plants/device1/status
+    heartbeat: plants/device1/heartbeat
+
+app:
+  cors:
+    allowed-origin: ${FRONTEND_URL:http://localhost:3000}
