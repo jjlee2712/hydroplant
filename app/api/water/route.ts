@@ -6,10 +6,17 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid duration (1–300 seconds)" }, { status: 400 });
   }
 
-  // TODO: replace with real Spring Boot API call
-  // const apiUrl = process.env.NEXT_PUBLIC_API_URL
-  // await fetch(`${apiUrl}/api/water`, { method: "POST", ... })
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) {
+    return Response.json({ error: "API URL not configured" }, { status: 500 });
+  }
 
-  console.log(`[mock] Water command: ${seconds}s`);
-  return Response.json({ success: true, message: `Command sent for ${seconds}s` });
+  const res = await fetch(`${apiUrl}/api/water`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ seconds }),
+  });
+
+  const data = await res.json();
+  return Response.json(data, { status: res.status });
 }
