@@ -44,3 +44,6 @@ next-env.d.ts
 backend/.gradle
 backend/build
 backend/.env
+
+# ESP32 firmware secrets
+esp32/hydroplant_esp32/secrets.h
