@@ -7,8 +7,8 @@
 // ── EMQX broker ──────────────────────────────────────────
 const char* MQTT_HOST     = "ad4221f8.ala.asia-southeast1.emqxsl.com";
 const int   MQTT_PORT     = 8883;
-const char* MQTT_USER     = "esp32-device1";
-const char* MQTT_CLIENT   = "esp32-device1";
+const char* MQTT_USER     = "esp32-device";
+const char* MQTT_CLIENT   = "esp32-device";
 
 // ── MQTT topics ───────────────────────────────────────────
 const char* TOPIC_COMMAND   = "plants/device1/command";
